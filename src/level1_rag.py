@@ -62,6 +62,7 @@ def repondre(question: str, profil: dict | None = None) -> dict:
         "reponse": r["texte"],
         "sources": citees,
         "sources_recuperees": fiches_distinctes(trouves, 5),
+        "blocs_utilises": [b["id"] for b in extraits],
         "tokens_entree": r["tokens_entree"],
         "tokens_sortie": r["tokens_sortie"],
         "latence_s": round(duree_recherche + r["latence_s"], 3),

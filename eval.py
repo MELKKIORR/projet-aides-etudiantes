@@ -5,6 +5,7 @@ Utilisation :
     python eval.py --niveaux 0     # seulement le niveau 0
     python eval.py --limite 5      # 5 premiers cas, pour tester rapidement
     python eval.py --niveaux 0 --renoter   # recalcule les scores sans rappeler le LLM
+    python eval.py --renoter --juge        # ajoute le juge LLM (exactitude et fidélité) aux réponses enregistrées
 
 Écrit sans framework : chargement des cas, appel des niveaux, calcul des métriques, tableau final.
 Sorties : results/niveauN.jsonl (réponses et scores), traces/niveauN.jsonl (traces), results/tableau.md.
@@ -86,10 +87,28 @@ def recall_et_rang(recuperees: list[str], attendues: list[str], k: int = 5) -> t
     return recall, rr
 
 
-def noter(cas: dict, sortie: dict, niveau: int) -> dict:
-    """Calcule les scores d'un cas selon son type."""
+_TEXTES_BLOCS = None
+
+
+def texte_des_blocs(ids: list[str]) -> str:
+    """Retrouve le texte des blocs envoyés au LLM (pour juger la fidélité aux sources)."""
+    global _TEXTES_BLOCS
+    if _TEXTES_BLOCS is None:
+        f = RACINE / "data" / "index" / "blocs.json"
+        _TEXTES_BLOCS = {b["id"]: b for b in json.loads(f.read_text(encoding="utf-8"))} if f.exists() else {}
+    return "\n\n".join(f"[{_TEXTES_BLOCS[i]['fiche']}] {_TEXTES_BLOCS[i]['texte']}" for i in ids if i in _TEXTES_BLOCS)
+
+
+def noter(cas: dict, sortie: dict, niveau: int, juge: bool = False) -> dict:
+    """Calcule les scores d'un cas selon son type. Avec juge=True, ajoute l'avis du juge LLM calibré."""
     rep = sortie.get("reponse", "")
     s = {}
+    if juge and cas["type"] == "document":
+        from src.juge import juger_exactitude
+        s["exact_juge"] = juger_exactitude(cas["question"], cas["reponse_attendue"], rep)["correct"]
+    if juge and niveau >= 1 and cas["type"] in ("document", "absent") and sortie.get("blocs_utilises"):
+        from src.juge import juger_fidelite
+        s["fidele"] = juger_fidelite(texte_des_blocs(sortie["blocs_utilises"]), rep)["fidele"]
     if cas["type"] == "document":
         if cas.get("oui_non"):  # question fermée : bon début de réponse OU formulation équivalente
             s["exact"] = commence_par(rep, cas["oui_non"]) or contient_mots_cles(rep, cas["mots_cles"])
@@ -112,7 +131,7 @@ def moyenne(valeurs):
     return statistics.mean(valeurs) if valeurs else None
 
 
-def evaluer_niveau(niveau: int, cas_liste: list[dict], profils: dict, pause: float) -> dict:
+def evaluer_niveau(niveau: int, cas_liste: list[dict], profils: dict, pause: float, juge: bool = False) -> dict:
     module = importlib.import_module(MODULES_NIVEAUX[niveau])
     if hasattr(module, "prechauffer"):  # chargement du modèle d'embeddings hors mesure de latence
         module.prechauffer()
@@ -130,10 +149,10 @@ def evaluer_niveau(niveau: int, cas_liste: list[dict], profils: dict, pause: flo
                 erreur = None
             except Exception as e:  # une erreur ne doit pas arrêter toute l'évaluation
                 sortie, erreur = {"reponse": "", "tokens_entree": 0, "tokens_sortie": 0, "latence_s": 0, "etapes": []}, repr(e)
-            scores = noter(cas, sortie, niveau)
+            scores = noter(cas, sortie, niveau, juge)
             ligne = {"id": cas["id"], "type": cas["type"], "question": cas["question"], "reponse": sortie.get("reponse", ""),
                      "sources": sortie.get("sources", []), "sources_recuperees": sortie.get("sources_recuperees", []),
-                     "scores": scores, "erreur": erreur,
+                     "blocs_utilises": sortie.get("blocs_utilises", []), "scores": scores, "erreur": erreur,
                      "tokens": sortie.get("tokens_entree", 0) + sortie.get("tokens_sortie", 0),
                      "latence_s": sortie.get("latence_s", 0)}
             resultats.append(ligne)
@@ -149,7 +168,7 @@ def evaluer_niveau(niveau: int, cas_liste: list[dict], profils: dict, pause: flo
     return synthese(niveau, resultats)
 
 
-def renoter(niveau: int, cas_liste: list[dict]) -> dict:
+def renoter(niveau: int, cas_liste: list[dict], juge: bool = False, pause: float = 0) -> dict:
     """Recalcule les scores à partir des réponses déjà enregistrées, sans rappeler le LLM."""
     par_id = {c["id"]: c for c in cas_liste}
     fichier = DOSSIER_RESULTATS / f"niveau{niveau}.jsonl"
@@ -158,8 +177,11 @@ def renoter(niveau: int, cas_liste: list[dict]) -> dict:
         if niveau >= 1:  # les citations sont relues dans le texte (le format peut varier)
             r["sources"] = [f for f in extraire_citations(r["reponse"]) if f in r.get("sources_recuperees", []) or f in r.get("sources", [])]
         sortie = {"reponse": r["reponse"], "sources": r.get("sources", []),
-                  "sources_recuperees": r.get("sources_recuperees", [])}
-        r["scores"] = noter(par_id[r["id"]], sortie, niveau)
+                  "sources_recuperees": r.get("sources_recuperees", []), "blocs_utilises": r.get("blocs_utilises", [])}
+        r["scores"] = noter(par_id[r["id"]], sortie, niveau, juge)
+        if juge:
+            print(f"  niveau {niveau} | {r['id']} | " + " ".join(f"{k}={v}" for k, v in r["scores"].items()))
+            time.sleep(pause)
     fichier.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in resultats), encoding="utf-8")
     return synthese(niveau, resultats)
 
@@ -170,6 +192,8 @@ def synthese(niveau: int, resultats: list[dict]) -> dict:
     m = {
         "niveau": niveau,
         "exactitude": moyenne([r["scores"].get("exact") for r in docs]),
+        "exactitude_juge": moyenne([r["scores"].get("exact_juge") for r in docs]),
+        "fidelite": moyenne([r["scores"].get("fidele") for r in docs + absents]),
         "abstention": moyenne([r["scores"].get("abstention") for r in absents]),
         "fausse_abstention": moyenne([r["scores"].get("fausse_abstention") for r in docs]),
         "ambigus_ok": moyenne([r["scores"].get("comportement_ok") for r in ambigus]),
@@ -191,13 +215,14 @@ def fmt(v, pourcentage=True):
 
 
 def tableau(syntheses: list[dict]) -> str:
-    entetes = ["Niveau", "Recall@5", "MRR", "Exactitude", "Source citée", "Abstention", "Fausse abstention",
+    entetes = ["Niveau", "Recall@5", "MRR", "Exactitude (règles)", "Exactitude (juge)", "Fidélité", "Source citée", "Abstention", "Fausse abstention",
                "Ambigus OK", "Succès tâches", "pass^3", "Tokens / requête", "Latence (s)"]
     noms = {0: "0 · LLM seul", 1: "1 · RAG", 2: "2 · Agent", 3: "3 · Extension"}
     lignes = ["| " + " | ".join(entetes) + " |", "|" + "---|" * len(entetes)]
     for m in syntheses:
         lignes.append("| " + " | ".join([
             noms[m["niveau"]], fmt(m.get("recall@5")), fmt(m.get("mrr"), False), fmt(m["exactitude"]),
+            fmt(m.get("exactitude_juge")), fmt(m.get("fidelite")),
             fmt(m.get("source_citee")), fmt(m["abstention"]), fmt(m["fausse_abstention"]), fmt(m["ambigus_ok"]),
             fmt(m.get("succes_taches")), fmt(m.get("pass3")), fmt(m["tokens_par_requete"], False),
             fmt(m["latence_moyenne_s"], False)]) + " |")
@@ -210,6 +235,7 @@ def main():
     parser.add_argument("--limite", type=int, default=None, help="nombre maximum de cas (pour tester)")
     parser.add_argument("--pause", type=float, default=1.0, help="pause entre deux appels (limite de débit)")
     parser.add_argument("--renoter", action="store_true", help="recalcule les scores sans rappeler le LLM")
+    parser.add_argument("--juge", action="store_true", help="ajoute l'exactitude et la fidélité jugées par le LLM calibré")
     args = parser.parse_args()
 
     cas_liste = [json.loads(l) for l in TESTS.read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -225,9 +251,9 @@ def main():
     for n in niveaux:
         print(f"\n=== Niveau {n} ===")
         if args.renoter:
-            syntheses.append(renoter(n, cas_liste))
+            syntheses.append(renoter(n, cas_liste, args.juge, args.pause))
         else:
-            syntheses.append(evaluer_niveau(n, cas_liste, profils, args.pause))
+            syntheses.append(evaluer_niveau(n, cas_liste, profils, args.pause, args.juge))
 
     # on garde les niveaux déjà évalués lors des lancements précédents, pour avoir le tableau complet
     f_synth = DOSSIER_RESULTATS / "syntheses.json"

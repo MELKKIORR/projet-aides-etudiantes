@@ -1,10 +1,10 @@
 [
   {
     "niveau": 0,
-    "exactitude": 0.25,
+    "exactitude": 0.2,
     "abstention": 0.2,
-    "fausse_abstention": 0,
-    "ambigus_ok": 0.6,
+    "fausse_abstention": 0.1,
+    "ambigus_ok": 1,
     "tokens_par_requete": 649.8666666666667,
     "latence_moyenne_s": 1.3986666666666667,
     "erreurs": 0

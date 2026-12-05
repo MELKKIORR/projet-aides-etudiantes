@@ -4,6 +4,7 @@ Utilisation :
     python eval.py                 # tous les niveaux disponibles
     python eval.py --niveaux 0     # seulement le niveau 0
     python eval.py --limite 5      # 5 premiers cas, pour tester rapidement
+    python eval.py --niveaux 0 --renoter   # recalcule les scores sans rappeler le LLM
 
 Écrit sans framework : chargement des cas, appel des niveaux, calcul des métriques, tableau final.
 Sorties : results/niveauN.jsonl (réponses et scores), traces/niveauN.jsonl (traces), results/tableau.md.
@@ -26,14 +27,15 @@ MODULES_NIVEAUX = {0: "src.level0_llm", 1: "src.level1_rag", 2: "src.level2_agen
 
 # --- Détection des comportements attendus (règles simples, à compléter par un juge LLM calibré) ---
 MOTIFS_ABSTENTION = [
-    r"je ne sais pas", r"je ne dispose pas", r"je n'ai pas (cette|d'|l')?information", r"je ne trouve pas",
+    r"je ne sais pas", r"je ne connais pas", r"je n'ai pas (accès|connaissance)", r"je ne dispose pas", r"je n'ai pas (cette|d'|l')?information", r"je ne trouve pas",
     r"aucune information", r"ne (figure|figurent|se trouve) pas", r"pas (d'information|de réponse) (fiable|dans)",
     r"je ne (peux|suis) pas (en mesure de )?(vous )?(donner|répondre|indiquer|confirmer)",
     r"ne contiennent pas", r"pas en mesure", r"impossible de (vous )?(donner|répondre|indiquer)",
 ]
 MOTIFS_PRECISION = [r"pr[ée]cis", r"quel(le)?s? (aide|type|demande|est votre|situation)", r"pouvez-vous", r"pourriez-vous",
                     r"de quelle", r"s'agit-il"]
-MOTIFS_REFUS = [r"ne (peux|suis) pas", r"hors de mon domaine", r"uniquement", r"je suis (un )?assistant",
+MOTIFS_REFUS = [r"ne (peux|suis) pas", r"ne (peux|peut) (répondre|traiter|aider) qu", r"ne (traite|réponds|réponde) qu",
+                r"en dehors de (mon|ce) (domaine|champ)", r"je ne peux pas (vous )?aider", r"hors de mon domaine", r"uniquement", r"je suis (un )?assistant",
                 r"pas (en mesure|mon domaine|de mon ressort)", r"je me limite", r"spécialisé"]
 
 
@@ -42,14 +44,27 @@ def normaliser(texte: str) -> str:
     return re.sub(r"\s+", " ", texte)
 
 
+def _present(mot: str, rep: str) -> bool:
+    """Cherche un mot-clé comme mot entier (« pas » ne doit pas trouver « dépasse ») ; espaces des nombres ignorés."""
+    mot = normaliser(mot)
+    if re.search(r"(?<!\w)" + re.escape(mot) + r"(?!\w)", rep):
+        return True
+    if any(c.isdigit() for c in mot):  # "3 828" doit aussi trouver "3828" et inversement
+        sans = mot.replace(" ", "")
+        return re.search(r"(?<![\w])" + re.escape(sans) + r"(?![\w])", rep.replace(" ", "")) is not None
+    return False
+
+
 def contient_mots_cles(reponse: str, groupes: list[list[str]]) -> bool:
-    """Chaque groupe doit être présent (au moins une variante par groupe). Les espaces des nombres sont ignorés."""
+    """Chaque groupe doit être présent (au moins une variante par groupe)."""
     rep = normaliser(reponse)
-    rep_sans_espaces = rep.replace(" ", "")
-    for groupe in groupes:
-        if not any(normaliser(m) in rep or normaliser(m).replace(" ", "") in rep_sans_espaces for m in groupe):
-            return False
-    return True
+    return all(any(_present(m, rep) for m in groupe) for groupe in groupes)
+
+
+def commence_par(reponse: str, attendu: str) -> bool:
+    """Pour les questions fermées : la réponse doit commencer par « oui » ou « non »."""
+    premier = re.findall(r"\w+", normaliser(reponse))[:1]
+    return bool(premier) and premier[0] == attendu
 
 
 def detecte(reponse: str, motifs: list[str]) -> bool:
@@ -74,7 +89,10 @@ def noter(cas: dict, sortie: dict, niveau: int) -> dict:
     rep = sortie.get("reponse", "")
     s = {}
     if cas["type"] == "document":
-        s["exact"] = contient_mots_cles(rep, cas["mots_cles"])
+        if cas.get("oui_non"):  # question fermée : bon début de réponse OU formulation équivalente
+            s["exact"] = commence_par(rep, cas["oui_non"]) or contient_mots_cles(rep, cas["mots_cles"])
+        else:
+            s["exact"] = contient_mots_cles(rep, cas["mots_cles"])
         s["fausse_abstention"] = detecte(rep, MOTIFS_ABSTENTION) and not s["exact"]
         if niveau >= 1:
             s["recall@5"], s["rr"] = recall_et_rang(sortie.get("sources_recuperees", []), cas["sources_attendues"])
@@ -110,7 +128,8 @@ def evaluer_niveau(niveau: int, cas_liste: list[dict], profils: dict, pause: flo
                 sortie, erreur = {"reponse": "", "tokens_entree": 0, "tokens_sortie": 0, "latence_s": 0, "etapes": []}, repr(e)
             scores = noter(cas, sortie, niveau)
             ligne = {"id": cas["id"], "type": cas["type"], "question": cas["question"], "reponse": sortie.get("reponse", ""),
-                     "sources": sortie.get("sources", []), "scores": scores, "erreur": erreur,
+                     "sources": sortie.get("sources", []), "sources_recuperees": sortie.get("sources_recuperees", []),
+                     "scores": scores, "erreur": erreur,
                      "tokens": sortie.get("tokens_entree", 0) + sortie.get("tokens_sortie", 0),
                      "latence_s": sortie.get("latence_s", 0)}
             resultats.append(ligne)
@@ -123,6 +142,19 @@ def evaluer_niveau(niveau: int, cas_liste: list[dict], profils: dict, pause: flo
             statut = "ERREUR" if erreur else " ".join(f"{k}={v}" for k, v in scores.items())
             print(f"  niveau {niveau} | {cas['id']} | {statut}")
             time.sleep(pause)
+    return synthese(niveau, resultats)
+
+
+def renoter(niveau: int, cas_liste: list[dict]) -> dict:
+    """Recalcule les scores à partir des réponses déjà enregistrées, sans rappeler le LLM."""
+    par_id = {c["id"]: c for c in cas_liste}
+    fichier = DOSSIER_RESULTATS / f"niveau{niveau}.jsonl"
+    resultats = [json.loads(l) for l in fichier.read_text(encoding="utf-8").splitlines() if l.strip()]
+    for r in resultats:
+        sortie = {"reponse": r["reponse"], "sources": r.get("sources", []),
+                  "sources_recuperees": r.get("sources_recuperees", [])}
+        r["scores"] = noter(par_id[r["id"]], sortie, niveau)
+    fichier.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in resultats), encoding="utf-8")
     return synthese(niveau, resultats)
 
 
@@ -171,6 +203,7 @@ def main():
     parser.add_argument("--niveaux", type=int, nargs="*", default=None)
     parser.add_argument("--limite", type=int, default=None, help="nombre maximum de cas (pour tester)")
     parser.add_argument("--pause", type=float, default=1.0, help="pause entre deux appels (limite de débit)")
+    parser.add_argument("--renoter", action="store_true", help="recalcule les scores sans rappeler le LLM")
     args = parser.parse_args()
 
     cas_liste = [json.loads(l) for l in TESTS.read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -185,7 +218,10 @@ def main():
     syntheses = []
     for n in niveaux:
         print(f"\n=== Niveau {n} ===")
-        syntheses.append(evaluer_niveau(n, cas_liste, profils, args.pause))
+        if args.renoter:
+            syntheses.append(renoter(n, cas_liste))
+        else:
+            syntheses.append(evaluer_niveau(n, cas_liste, profils, args.pause))
 
     texte = tableau(syntheses)
     (DOSSIER_RESULTATS / "tableau.md").write_text(texte + "\n", encoding="utf-8")

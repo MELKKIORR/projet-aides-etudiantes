@@ -1,0 +1,235 @@
+[
+  {
+    "id": "E01",
+    "prenom": "Léa",
+    "nom": "Fictive-Martin",
+    "age": 20,
+    "nationalite": "française",
+    "situation_nationalite": null,
+    "formation": "Licence 2 de psychologie",
+    "type_formation": "initiale",
+    "temps_plein": true,
+    "ville_etudes": "Lyon",
+    "distance_domicile_familial_km": 120,
+    "revenu_brut_global_foyer": 21000,
+    "freres_soeurs_a_charge": 1,
+    "freres_soeurs_etudiants": 0,
+    "handicap_cdaph": false,
+    "etudiant_aidant": false,
+    "boursier_actuel": false,
+    "echelon_actuel": null,
+    "logement": {
+      "type": "studio du parc privé",
+      "loyer_mensuel": 480,
+      "conventionne": false
+    },
+    "ressources_mensuelles": {
+      "job_etudiant": 200,
+      "aide_parents": 250,
+      "aide_logement": 180
+    },
+    "depenses_mensuelles": {
+      "loyer": 480,
+      "alimentation": 230,
+      "transport": 25,
+      "telephone_internet": 30,
+      "autres": 100
+    },
+    "email": "lea.martin@exemple.fr"
+  },
+  {
+    "id": "E02",
+    "prenom": "Yanis",
+    "nom": "Fictif-Benali",
+    "age": 22,
+    "nationalite": "française",
+    "situation_nationalite": null,
+    "formation": "Master 1 d'informatique",
+    "type_formation": "initiale",
+    "temps_plein": true,
+    "ville_etudes": "Nantes",
+    "distance_domicile_familial_km": 15,
+    "revenu_brut_global_foyer": 52000,
+    "freres_soeurs_a_charge": 0,
+    "freres_soeurs_etudiants": 0,
+    "handicap_cdaph": false,
+    "etudiant_aidant": false,
+    "boursier_actuel": false,
+    "echelon_actuel": null,
+    "logement": {
+      "type": "chez ses parents",
+      "loyer_mensuel": 0,
+      "conventionne": false
+    },
+    "ressources_mensuelles": {
+      "job_etudiant": 400,
+      "aide_parents": 150,
+      "aide_logement": 0
+    },
+    "depenses_mensuelles": {
+      "loyer": 0,
+      "alimentation": 120,
+      "transport": 40,
+      "telephone_internet": 20,
+      "autres": 80
+    },
+    "email": "yanis.benali@exemple.fr"
+  },
+  {
+    "id": "E03",
+    "prenom": "Sofia",
+    "nom": "Fittizia-Rossi",
+    "age": 19,
+    "nationalite": "italienne",
+    "situation_nationalite": {
+      "a_travaille_en_france": false,
+      "parent_revenus_en_france": false
+    },
+    "formation": "Licence 1 de droit",
+    "type_formation": "initiale",
+    "temps_plein": true,
+    "ville_etudes": "Paris",
+    "distance_domicile_familial_km": 1100,
+    "revenu_brut_global_foyer": 18000,
+    "freres_soeurs_a_charge": 0,
+    "freres_soeurs_etudiants": 0,
+    "handicap_cdaph": false,
+    "etudiant_aidant": false,
+    "boursier_actuel": false,
+    "echelon_actuel": null,
+    "logement": {
+      "type": "chambre en colocation",
+      "loyer_mensuel": 650,
+      "conventionne": false
+    },
+    "ressources_mensuelles": {
+      "job_etudiant": 0,
+      "aide_parents": 700,
+      "aide_logement": 0
+    },
+    "depenses_mensuelles": {
+      "loyer": 650,
+      "alimentation": 220,
+      "transport": 30,
+      "telephone_internet": 20,
+      "autres": 60
+    },
+    "email": "sofia.rossi@exemple.it"
+  },
+  {
+    "id": "E04",
+    "prenom": "Moussa",
+    "nom": "Fictif-Diallo",
+    "age": 24,
+    "nationalite": "française",
+    "situation_nationalite": null,
+    "formation": "Licence 3 d'économie",
+    "type_formation": "initiale",
+    "temps_plein": true,
+    "ville_etudes": "Toulouse",
+    "distance_domicile_familial_km": 300,
+    "revenu_brut_global_foyer": 14000,
+    "freres_soeurs_a_charge": 1,
+    "freres_soeurs_etudiants": 1,
+    "handicap_cdaph": false,
+    "etudiant_aidant": false,
+    "boursier_actuel": true,
+    "echelon_actuel": "6",
+    "logement": {
+      "type": "résidence Crous",
+      "loyer_mensuel": 320,
+      "conventionne": true
+    },
+    "ressources_mensuelles": {
+      "job_etudiant": 0,
+      "aide_parents": 50,
+      "aide_logement": 150
+    },
+    "depenses_mensuelles": {
+      "loyer": 320,
+      "alimentation": 250,
+      "transport": 40,
+      "telephone_internet": 30,
+      "autres": 250
+    },
+    "situation_particuliere": "frais imprévus ce mois-ci (réparation d'ordinateur)",
+    "email": "moussa.diallo@exemple.fr"
+  },
+  {
+    "id": "E05",
+    "prenom": "Camille",
+    "nom": "Fictive-Petit",
+    "age": 29,
+    "nationalite": "française",
+    "situation_nationalite": null,
+    "formation": "Master 2 de gestion (reprise d'études)",
+    "type_formation": "initiale",
+    "temps_plein": true,
+    "ville_etudes": "Lille",
+    "distance_domicile_familial_km": 10,
+    "revenu_brut_global_foyer": 11000,
+    "freres_soeurs_a_charge": 0,
+    "freres_soeurs_etudiants": 0,
+    "handicap_cdaph": false,
+    "etudiant_aidant": false,
+    "boursier_actuel": false,
+    "echelon_actuel": null,
+    "premiere_demande": true,
+    "logement": {
+      "type": "appartement du parc privé",
+      "loyer_mensuel": 520,
+      "conventionne": false
+    },
+    "ressources_mensuelles": {
+      "job_etudiant": 350,
+      "aide_parents": 0,
+      "aide_logement": 200
+    },
+    "depenses_mensuelles": {
+      "loyer": 520,
+      "alimentation": 220,
+      "transport": 30,
+      "telephone_internet": 30,
+      "autres": 80
+    },
+    "email": "camille.petit@exemple.fr"
+  },
+  {
+    "id": "E06",
+    "prenom": "Inès",
+    "nom": "Fictive-Moreau",
+    "age": 30,
+    "nationalite": "française",
+    "situation_nationalite": null,
+    "formation": "Licence 3 d'histoire",
+    "type_formation": "initiale",
+    "temps_plein": true,
+    "ville_etudes": "Bordeaux",
+    "distance_domicile_familial_km": 40,
+    "revenu_brut_global_foyer": 30000,
+    "freres_soeurs_a_charge": 0,
+    "freres_soeurs_etudiants": 0,
+    "handicap_cdaph": true,
+    "etudiant_aidant": false,
+    "boursier_actuel": false,
+    "echelon_actuel": null,
+    "logement": {
+      "type": "studio du parc privé",
+      "loyer_mensuel": 430,
+      "conventionne": false
+    },
+    "ressources_mensuelles": {
+      "job_etudiant": 0,
+      "aide_parents": 300,
+      "aide_logement": 170
+    },
+    "depenses_mensuelles": {
+      "loyer": 430,
+      "alimentation": 220,
+      "transport": 20,
+      "telephone_internet": 30,
+      "autres": 90
+    },
+    "email": "ines.moreau@exemple.fr"
+  }
+]

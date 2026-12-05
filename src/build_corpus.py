@@ -1,5 +1,6 @@
 """Télécharge les fiches service-public et les enregistre dans data/corpus/corpus.jsonl."""
 import json
+import re
 import time
 from pathlib import Path
 
@@ -8,7 +9,6 @@ from bs4 import BeautifulSoup
 
 BASE = "https://www.service-public.gouv.fr/particuliers/vosdroits/"
 
-# Numéros des fiches à télécharger (ajoute les tiens à la fin)
 FICHES = [
     # Bourses et aides financières
     "F12214",  # bourse sur critères sociaux
@@ -38,26 +38,35 @@ FICHES = [
 ]
 
 SORTIE = Path("data/corpus/corpus.jsonl")
-A_SUPPRIMER = ["nav", "header", "footer", "script", "style", "form", "aside"]
-PHRASES_PARASITES = [
-    "Cette page vous a-t-elle été utile",
-    "L’équipe Service Public vous remercie",
-    "Pas du tout", "Un peu", "Moyen", "Beaucoup", "Parfait !",
-]
+BLOCS = ["h1", "h2", "h3", "h4", "h5", "p", "li", "tr", "dt", "dd", "div", "section", "br", "table", "ul", "ol"]
+A_SUPPRIMER = ["nav", "header", "footer", "script", "style", "form", "aside", "button", "svg"]
+DEBUT = "Vérifié le"
+FIN = ["Cette page vous a-t-elle été utile", "Je suggère une modification",
+       "Questions ? Réponses !", "Qui peut m'aider ?", "Qui peut m’aider ?"]
+PARASITES = {"Tout déplier", "Tout replier", "Attention", "À savoir", "Fermer"}
 
 
 def nettoyer(html: str) -> tuple[str, str]:
     soup = BeautifulSoup(html, "html.parser")
-    titre = soup.find("h1").get_text(strip=True) if soup.find("h1") else "Sans titre"
+    titre = soup.find("h1").get_text(" ", strip=True) if soup.find("h1") else "Sans titre"
     zone = soup.find("main") or soup.body
     for balise in zone.find_all(A_SUPPRIMER):
         balise.decompose()
+    # cellules de tableau séparées par " | ", blocs séparés par des retours à la ligne
+    for cellule in zone.find_all(["td", "th"]):
+        cellule.append(" | ")
+    for bloc in zone.find_all(BLOCS):
+        bloc.insert_before("\n")
+        bloc.insert_after("\n")
     lignes = []
-    for ligne in zone.get_text("\n").split("\n"):
-        ligne = ligne.strip()
-        if ligne and ligne not in PHRASES_PARASITES and not any(p in ligne for p in PHRASES_PARASITES[:2]):
+    for ligne in zone.get_text("").split("\n"):
+        ligne = re.sub(r"\s+", " ", ligne).strip().strip("|").strip()
+        if ligne and ligne not in PARASITES:
             lignes.append(ligne)
-    return titre, "\n".join(lignes)
+    # on garde le contenu entre "Vérifié le" et le pied de page
+    debut = next((i for i, l in enumerate(lignes) if l.startswith(DEBUT)), 0)
+    fin = next((i for i, l in enumerate(lignes) if i > debut and any(l.startswith(f) for f in FIN)), len(lignes))
+    return titre, titre + "\n" + "\n".join(lignes[debut:fin])
 
 
 def main():

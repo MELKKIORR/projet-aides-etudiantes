@@ -223,9 +223,15 @@ def main():
         else:
             syntheses.append(evaluer_niveau(n, cas_liste, profils, args.pause))
 
+    # on garde les niveaux déjà évalués lors des lancements précédents, pour avoir le tableau complet
+    f_synth = DOSSIER_RESULTATS / "syntheses.json"
+    anciennes = json.loads(f_synth.read_text(encoding="utf-8")) if f_synth.exists() else []
+    par_niveau = {m["niveau"]: m for m in anciennes}
+    par_niveau.update({m["niveau"]: m for m in syntheses})
+    syntheses = [par_niveau[n] for n in sorted(par_niveau)]
     texte = tableau(syntheses)
     (DOSSIER_RESULTATS / "tableau.md").write_text(texte + "\n", encoding="utf-8")
-    (DOSSIER_RESULTATS / "syntheses.json").write_text(json.dumps(syntheses, ensure_ascii=False, indent=2), encoding="utf-8")
+    f_synth.write_text(json.dumps(syntheses, ensure_ascii=False, indent=2), encoding="utf-8")
     print("\n" + texte)
 
 

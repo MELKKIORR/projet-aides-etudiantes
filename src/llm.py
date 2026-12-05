@@ -1,0 +1,52 @@
+"""Appel au LLM (Groq, modèle ouvert) avec mesure des tokens et de la latence.
+
+Tous les niveaux passent par la fonction appeler_llm, pour que les coûts soient mesurés de la même façon.
+"""
+import os
+import time
+
+from dotenv import load_dotenv
+from groq import Groq, RateLimitError
+
+load_dotenv()
+MODELE = os.getenv("LLM_MODEL", "openai/gpt-oss-120b")
+_client = None
+
+
+def _get_client() -> Groq:
+    global _client
+    if _client is None:
+        _client = Groq(api_key=os.getenv("LLM_API_KEY"))
+    return _client
+
+
+def appeler_llm(messages: list[dict], tools: list[dict] | None = None, temperature: float = 0.0,
+                max_tokens: int = 1500, essais: int = 5) -> dict:
+    """Envoie les messages au LLM et renvoie le message, les tokens et la durée.
+
+    En cas de limite de débit (erreur 429), on attend puis on réessaie.
+    """
+    params = {"model": MODELE, "messages": messages, "temperature": temperature, "max_tokens": max_tokens}
+    if tools:
+        params["tools"] = tools
+        params["tool_choice"] = "auto"
+    attente = 5
+    for essai in range(essais):
+        debut = time.perf_counter()
+        try:
+            rep = _get_client().chat.completions.create(**params)
+        except RateLimitError:
+            if essai == essais - 1:
+                raise
+            time.sleep(attente)
+            attente *= 2
+            continue
+        duree = time.perf_counter() - debut
+        usage = rep.usage
+        return {
+            "message": rep.choices[0].message,
+            "texte": rep.choices[0].message.content or "",
+            "tokens_entree": usage.prompt_tokens if usage else 0,
+            "tokens_sortie": usage.completion_tokens if usage else 0,
+            "latence_s": round(duree, 3),
+        }

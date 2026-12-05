@@ -1,12 +1,12 @@
 [
   {
     "niveau": 0,
-    "exactitude": 0.2,
-    "abstention": 0.2,
-    "fausse_abstention": 0.1,
+    "exactitude": 0.15,
+    "abstention": 0.4,
+    "fausse_abstention": 0.05,
     "ambigus_ok": 1,
-    "tokens_par_requete": 649.8666666666667,
-    "latence_moyenne_s": 1.3986666666666667,
+    "tokens_par_requete": 676.4,
+    "latence_moyenne_s": 1.0658666666666667,
     "erreurs": 0
   },
   {
@@ -15,11 +15,11 @@
     "abstention": 1,
     "fausse_abstention": 0.05,
     "ambigus_ok": 0.8,
-    "tokens_par_requete": 1472.9,
-    "latence_moyenne_s": 7.760966666666667,
+    "tokens_par_requete": 1457.5333333333333,
+    "latence_moyenne_s": 1.3091666666666666,
     "erreurs": 0,
     "recall@5": 1.0,
     "mrr": 1.0,
-    "source_citee": 0.5
+    "source_citee": 0.95
   }
 ]

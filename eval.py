@@ -18,6 +18,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from src.citations import extraire_citations
+
 RACINE = Path(__file__).resolve().parent
 TESTS = RACINE / "tests" / "tests.jsonl"
 PROFILS = RACINE / "data" / "profils.json"
@@ -112,6 +114,8 @@ def moyenne(valeurs):
 
 def evaluer_niveau(niveau: int, cas_liste: list[dict], profils: dict, pause: float) -> dict:
     module = importlib.import_module(MODULES_NIVEAUX[niveau])
+    if hasattr(module, "prechauffer"):  # chargement du modèle d'embeddings hors mesure de latence
+        module.prechauffer()
     DOSSIER_RESULTATS.mkdir(exist_ok=True)
     DOSSIER_TRACES.mkdir(exist_ok=True)
     resultats = []
@@ -151,6 +155,8 @@ def renoter(niveau: int, cas_liste: list[dict]) -> dict:
     fichier = DOSSIER_RESULTATS / f"niveau{niveau}.jsonl"
     resultats = [json.loads(l) for l in fichier.read_text(encoding="utf-8").splitlines() if l.strip()]
     for r in resultats:
+        if niveau >= 1:  # les citations sont relues dans le texte (le format peut varier)
+            r["sources"] = [f for f in extraire_citations(r["reponse"]) if f in r.get("sources_recuperees", []) or f in r.get("sources", [])]
         sortie = {"reponse": r["reponse"], "sources": r.get("sources", []),
                   "sources_recuperees": r.get("sources_recuperees", [])}
         r["scores"] = noter(par_id[r["id"]], sortie, niveau)

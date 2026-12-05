@@ -1,8 +1,8 @@
 """Niveau 1 : RAG. Recherche des passages utiles dans les fiches service-public, réponse qui cite ses sources,
 abstention si les passages ne contiennent pas la réponse."""
-import re
 import time
 
+from src.citations import extraire_citations
 from src.llm import appeler_llm
 from src.rag_index import Index, fiches_distinctes
 
@@ -34,12 +34,16 @@ def index() -> Index:
     return _index
 
 
+def prechauffer():
+    """Charge le modèle d'embeddings et l'index avant l'évaluation, pour ne pas fausser la latence du 1er cas."""
+    index()
+
+
 def formater_extraits(blocs: list[dict]) -> str:
     return "\n\n".join(f"[{b['fiche']}] {b['texte']}" for b in blocs)
 
 
 def repondre(question: str, profil: dict | None = None) -> dict:
-    debut = time.perf_counter()
     t0 = time.perf_counter()
     trouves = index().rechercher(question, k=K_RECHERCHE)
     duree_recherche = round(time.perf_counter() - t0, 3)
@@ -51,7 +55,7 @@ def repondre(question: str, profil: dict | None = None) -> dict:
     ]
     r = appeler_llm(messages)
     fournies = {b["fiche"] for b in extraits}
-    citees = [f for f in dict.fromkeys(re.findall(r"\[(F\d+)\]", r["texte"])) if f in fournies]
+    citees = [f for f in extraire_citations(r["texte"]) if f in fournies]
 
     return {
         "niveau": 1,
@@ -60,7 +64,8 @@ def repondre(question: str, profil: dict | None = None) -> dict:
         "sources_recuperees": fiches_distinctes(trouves, 5),
         "tokens_entree": r["tokens_entree"],
         "tokens_sortie": r["tokens_sortie"],
-        "latence_s": round(time.perf_counter() - debut, 3),
+        "latence_s": round(duree_recherche + r["latence_s"], 3),
+        "attente_limite_s": r.get("attente_limite_s", 0),
         "etapes": [
             {"etape": "recherche", "latence_s": duree_recherche,
              "blocs": [{"id": b["id"], "score": b["score"]} for b in extraits]},

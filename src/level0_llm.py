@@ -1,6 +1,4 @@
 """Niveau 0 : le LLM seul, avec un prompt soigné, sans documents ni outils. C'est la référence à battre."""
-import time
-
 from src.llm import appeler_llm
 
 PROMPT_SYSTEME = """Tu es un assistant qui aide les étudiants en France à s'y retrouver dans les aides étudiantes :
@@ -18,7 +16,6 @@ Règles :
 
 def repondre(question: str, profil: dict | None = None) -> dict:
     """Répond à une question avec le LLM seul et renvoie la réponse avec sa trace."""
-    debut = time.perf_counter()
     messages = [{"role": "system", "content": PROMPT_SYSTEME}, {"role": "user", "content": question}]
     r = appeler_llm(messages)
     return {
@@ -27,7 +24,8 @@ def repondre(question: str, profil: dict | None = None) -> dict:
         "sources": [],
         "tokens_entree": r["tokens_entree"],
         "tokens_sortie": r["tokens_sortie"],
-        "latence_s": round(time.perf_counter() - debut, 3),
+        "latence_s": r["latence_s"],
+        "attente_limite_s": r.get("attente_limite_s", 0),
         "etapes": [{"etape": "appel_llm", "tokens_entree": r["tokens_entree"],
                     "tokens_sortie": r["tokens_sortie"], "latence_s": r["latence_s"]}],
     }

@@ -16,7 +16,7 @@ _client = None
 def _get_client() -> Groq:
     global _client
     if _client is None:
-        _client = Groq(api_key=os.getenv("LLM_API_KEY"))
+        _client = Groq(api_key=os.getenv("LLM_API_KEY"), max_retries=0)  # on gère nous-mêmes les nouvelles tentatives
     return _client
 
 
@@ -24,13 +24,14 @@ def appeler_llm(messages: list[dict], tools: list[dict] | None = None, temperatu
                 max_tokens: int = 1500, essais: int = 5) -> dict:
     """Envoie les messages au LLM et renvoie le message, les tokens et la durée.
 
-    En cas de limite de débit (erreur 429), on attend puis on réessaie.
+    En cas de limite de débit (erreur 429), on attend puis on réessaie. Le temps d'attente est mesuré à part
+    (attente_limite_s) : la latence ne compte que la durée de l'appel qui a réussi.
     """
     params = {"model": MODELE, "messages": messages, "temperature": temperature, "max_tokens": max_tokens}
     if tools:
         params["tools"] = tools
         params["tool_choice"] = "auto"
-    attente = 5
+    attente, attente_totale = 5, 0.0
     for essai in range(essais):
         debut = time.perf_counter()
         try:
@@ -39,6 +40,7 @@ def appeler_llm(messages: list[dict], tools: list[dict] | None = None, temperatu
             if essai == essais - 1:
                 raise
             time.sleep(attente)
+            attente_totale += attente
             attente *= 2
             continue
         duree = time.perf_counter() - debut
@@ -49,4 +51,5 @@ def appeler_llm(messages: list[dict], tools: list[dict] | None = None, temperatu
             "tokens_entree": usage.prompt_tokens if usage else 0,
             "tokens_sortie": usage.completion_tokens if usage else 0,
             "latence_s": round(duree, 3),
+            "attente_limite_s": attente_totale,
         }

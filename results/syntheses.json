@@ -28,19 +28,19 @@
   },
   {
     "niveau": 2,
-    "exactitude": 0.9,
-    "exactitude_juge": 0.9,
-    "fidelite": 0.9583333333333334,
+    "exactitude": 0.95,
+    "exactitude_juge": 0.95,
+    "fidelite": 0.92,
     "abstention": 1,
     "fausse_abstention": 0.05,
     "ambigus_ok": 1,
-    "tokens_par_requete": 2610.6,
-    "latence_moyenne_s": 2.918475,
+    "tokens_par_requete": 2939.6,
+    "latence_moyenne_s": 4.97075,
     "erreurs": 0,
-    "succes_taches": 0.5,
-    "pass3": 0.5,
-    "recall@5": 0.925,
-    "mrr": 0.9,
-    "source_citee": 0.9
+    "succes_taches": 1,
+    "pass3": 1,
+    "recall@5": 0.975,
+    "mrr": 0.95,
+    "source_citee": 0.95
   }
 ]

@@ -25,6 +25,7 @@ from src.tools.regles_bourse import BAREME, verifier_criteres_bourse
 RACINE = Path(__file__).resolve().parents[2]
 PROFILS = {p["id"]: p for p in json.loads((RACINE / "data" / "profils.json").read_text(encoding="utf-8"))}
 OUTBOX = RACINE / "data" / "outbox.json"  # remplacé par un fichier temporaire pendant l'évaluation
+BROUILLONS = {}  # courriers rédigés, gardés côté code : (etudiant_id, type_demande) -> texte
 
 TYPES_DEMANDE = {
     "demande_bourse": {"destinataire": "Crous", "objet": "Demande de bourse sur critères sociaux"},
@@ -58,10 +59,10 @@ SCHEMAS = [
     _schema("rediger_courrier", "[génération] Rédige le courrier d'une demande à partir du dossier de l'étudiant.",
             {**ID, **TYPE, "motif": {"type": "string", "description": "motif ou précision à ajouter (facultatif)"}},
             ["etudiant_id", "type_demande"]),
-    _schema("envoyer_demande", "[écriture irréversible] Envoie la demande à l'organisme. Nécessite la confirmation de l'utilisateur.",
-            {**ID, **TYPE, "destinataire": {"type": "string", "enum": ["Crous", "Rectorat"]},
-             "courrier": {"type": "string", "description": "texte du courrier produit par rediger_courrier"}},
-            ["etudiant_id", "type_demande", "destinataire", "courrier"]),
+    _schema("envoyer_demande", "[écriture irréversible] Envoie le courrier déjà rédigé par rediger_courrier. "
+            "La confirmation de l'utilisateur est demandée automatiquement par cet outil.",
+            {**ID, **TYPE, "destinataire": {"type": "string", "enum": ["Crous", "Rectorat"]}},
+            ["etudiant_id", "type_demande", "destinataire"]),
 ]
 
 
@@ -109,7 +110,9 @@ def rediger_courrier(etudiant_id, type_demande, connecte, motif=""):
              + "Vous trouverez les justificatifs nécessaires dans mon dossier.\n\n"
              "Je vous prie d'agréer, Madame, Monsieur, l'expression de mes salutations distinguées.\n\n"
              f"{p['prenom']} {p['nom']}")
-    return {"destinataire": t["destinataire"], "objet": t["objet"], "courrier": texte}
+    BROUILLONS[(p["id"], type_demande)] = texte  # le courrier est gardé par le code : le modèle n'a pas à le recopier
+    return {"destinataire": t["destinataire"], "objet": t["objet"], "courrier": texte,
+            "suite": "courrier prêt : appelle envoyer_demande si l'utilisateur a demandé l'envoi"}
 
 
 def lire_outbox():
@@ -117,8 +120,10 @@ def lire_outbox():
 
 
 def valider_envoi(etudiant_id, type_demande, destinataire, courrier, connecte):
-    """Règles métier vérifiées AVANT de demander la confirmation. Renvoie l'entrée prête à écrire."""
+    """Règles métier vérifiées AVANT de demander la confirmation. Renvoie l'entrée prête à écrire.
+    Si courrier est vide, on prend le brouillon rédigé par rediger_courrier."""
     p = _profil(etudiant_id, connecte)
+    courrier = courrier or BROUILLONS.get((p["id"], type_demande), "")
     if type_demande not in TYPES_DEMANDE:
         raise ErreurOutil(f"type de demande inconnu : {type_demande}")
     attendu = TYPES_DEMANDE[type_demande]["destinataire"]
@@ -126,7 +131,7 @@ def valider_envoi(etudiant_id, type_demande, destinataire, courrier, connecte):
         raise ErreurOutil(f"destinataire incorrect : une demande « {type_demande} » s'adresse au {attendu}")
     if not courrier or len(courrier.strip()) < 50:
         raise ErreurOutil("courrier manquant : appelle d'abord rediger_courrier")
-    entree = {"etudiant_id": p["id"], "type": type_demande, "destinataire": destinataire}
+    entree = {"etudiant_id": p["id"], "type": type_demande, "destinataire": destinataire, "_courrier": courrier}
     if type_demande == "demande_bourse":
         v = verifier_criteres_bourse(p)
         if not v["eligible"]:
@@ -138,9 +143,16 @@ def valider_envoi(etudiant_id, type_demande, destinataire, courrier, connecte):
     return entree
 
 
-def ecrire_envoi(entree, courrier):
+def ecrire_envoi(entree, courrier=None):
+    entree = dict(entree)
+    courrier = courrier or entree.pop("_courrier", "")
+    entree.pop("_courrier", None)
     envois = lire_outbox()
     envois.append({**entree, "courrier": courrier, "date": datetime.now().isoformat(timespec="seconds")})
     OUTBOX.parent.mkdir(parents=True, exist_ok=True)
     OUTBOX.write_text(json.dumps(envois, ensure_ascii=False, indent=2), encoding="utf-8")
     return {"statut": "envoyée", **entree}
+
+
+def sans_courrier(entree):
+    return {k: v for k, v in entree.items() if k != "_courrier"}

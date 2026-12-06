@@ -1,0 +1,20 @@
+{"id": "D01", "question": "C'est quoi les différents niveaux de bourse du Crous, il y en a combien ?", "sources_attendues": ["F12214"]}
+{"id": "D02", "question": "Je suis à l'échelon 3, je vais toucher combien par an ?", "sources_attendues": ["F12214"]}
+{"id": "D03", "question": "C'est quand la date limite pour faire mon DSE pour la rentrée prochaine ?", "sources_attendues": ["F12214", "F31912"]}
+{"id": "D04", "question": "Je vais avoir 27 ans, est-ce que je peux encore demander une bourse pour la première fois ?", "sources_attendues": ["F12214"]}
+{"id": "D05", "question": "On peut être boursier combien de temps au total pendant ses études ?", "sources_attendues": ["F12214"]}
+{"id": "D06", "question": "J'ai eu mention très bien au bac, ça me rapporte de l'argent en plus de ma bourse ?", "sources_attendues": ["F1010"]}
+{"id": "D07", "question": "Sur le site pour trouver un logement Crous, je peux demander combien de résidences ?", "sources_attendues": ["F31912"]}
+{"id": "D08", "question": "C'est combien la bourse pour préparer les concours de la fonction publique ?", "sources_attendues": ["F17482"]}
+{"id": "D09", "question": "Je signe un contrat en alternance, je garde ma bourse ?", "sources_attendues": ["F18291"]}
+{"id": "D10", "question": "Le Crous peut me donner combien au maximum si j'ai un gros problème d'argent passager ?", "sources_attendues": ["F34073"]}
+{"id": "D11", "question": "Est-ce que je peux toucher l'APL et l'ALS en même temps ?", "sources_attendues": ["F31864"]}
+{"id": "D12", "question": "Il y a un âge maximum pour demander une aide d'urgence au Crous ?", "sources_attendues": ["F34073", "F1024"]}
+{"id": "D13", "question": "J'ai l'allocation annuelle du Crous, je peux aussi avoir la bourse ?", "sources_attendues": ["F1024", "F18291"]}
+{"id": "D14", "question": "Si je prends un prêt étudiant avec l'État comme garant, il couvre quel pourcentage ?", "sources_attendues": ["F986"]}
+{"id": "D15", "question": "Mes parents gagnent bien leur vie, j'ai quand même droit au prêt étudiant garanti ?", "sources_attendues": ["F986"]}
+{"id": "D16", "question": "Je pars en Erasmus, combien je touche d'aide par mois ?", "sources_attendues": ["F380"]}
+{"id": "D17", "question": "Je change de région pour mon master, il y a une aide pour déménager ?", "sources_attendues": ["F34343"]}
+{"id": "D18", "question": "J'ai accepté une formation loin de chez moi sur Parcoursup, j'ai droit à quelle aide ?", "sources_attendues": ["F34643"]}
+{"id": "D19", "question": "La contribution qu'on paie à l'inscription pour la vie étudiante, ça coûte combien ?", "sources_attendues": ["F2865"]}
+{"id": "D20", "question": "Ça coûte combien de s'inscrire en master à la fac ?", "sources_attendues": ["F2865"]}

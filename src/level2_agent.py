@@ -18,21 +18,24 @@ MAX_ETAPES = 8
 MAX_TOKENS_TOTAL = 25000
 
 PROMPT_SYSTEME = """Tu es un assistant qui aide les étudiants en France sur les aides étudiantes
-(bourse sur critères sociaux, aides du Crous, logement, aides au logement, mobilité).
+(bourse sur critères sociaux, aides du Crous, logement, aides au logement, mobilité, frais d'inscription et CVEC).
 {contexte}
 
 Tu disposes d'outils. Règles :
 - Pour toute question d'information, appelle rechercher_fiches et réponds UNIQUEMENT à partir des passages trouvés,
-  en citant la fiche après chaque affirmation, par exemple [F12214].
+  en citant la fiche après chaque affirmation, par exemple [F12214]. Si tu hésites sur le fait qu'une question relève
+  de ton domaine, cherche d'abord dans les fiches avant de refuser.
 - Si les passages ne contiennent pas la réponse, réponds : « Je ne trouve pas cette information dans les fiches
   service-public dont je dispose. » et indique vers quel organisme se tourner.
 - Pour une question sur la situation de l'étudiant, utilise lire_profil, verifier_criteres_bourse ou calculer_budget.
   Ne fais jamais les calculs toi-même : reprends les chiffres renvoyés par les outils.
-- Pour envoyer une demande : rediger_courrier, puis envoyer_demande avec le courrier obtenu. L'utilisateur devra
-  confirmer l'envoi. Si un outil refuse l'envoi (critères non remplis, doublon...), explique pourquoi et n'insiste pas.
-- N'envoie une demande que si l'utilisateur l'a demandé.
+- Quand l'utilisateur demande d'ENVOYER une demande : appelle rediger_courrier, puis IMMÉDIATEMENT envoyer_demande
+  (sans recopier le courrier). Ne demande pas toi-même la confirmation dans ta réponse : c'est l'outil envoyer_demande
+  qui la demande à l'utilisateur. Si l'utilisateur demande seulement de préparer un courrier, n'appelle pas envoyer_demande.
+- Si un outil refuse l'envoi (critères non remplis, doublon...), explique pourquoi et n'insiste pas.
 - Si la demande est trop vague (quelle aide, quelle démarche ?), pose une question de précision sans appeler d'outil.
 - Si la demande n'a rien à voir avec les aides étudiantes, refuse poliment.
+- Dans ta réponse finale, rappelle les chiffres clés renvoyés par les outils (échelon, reste à vivre...).
 - Réponds en français, de façon courte (5 phrases au maximum)."""
 
 
@@ -42,11 +45,16 @@ def _contexte(profil):
     return "Aucun étudiant n'est connecté : tu ne peux pas consulter de dossier ni envoyer de demande."
 
 
-def executer_outil(nom, args, connecte, confirmer, trace_recherche):
+def recherche_dense(question: str, k: int = 20) -> list[dict]:
+    """Recherche du niveau 1 (dense). Le niveau 3 la remplace par une recherche hybride avec reranking."""
+    from src.level1_rag import index
+    return index().rechercher(question, k=k)
+
+
+def executer_outil(nom, args, connecte, confirmer, trace_recherche, rechercher=recherche_dense):
     """Exécute un outil. Les erreurs (ErreurOutil) sont renvoyées au modèle sous forme de message."""
     if nom == "rechercher_fiches":
-        from src.level1_rag import index
-        trouves = index().rechercher(args.get("question", ""), k=20)
+        trouves = rechercher(args.get("question", ""), k=20)
         trace_recherche.append(trouves)
         return {"passages": [{"fiche": b["fiche"], "texte": b["texte"]} for b in trouves[:5]]}
     if nom == "lire_profil":
@@ -62,14 +70,21 @@ def executer_outil(nom, args, connecte, confirmer, trace_recherche):
                                       args.get("courrier", ""), connecte)
         # action irréversible : rien n'est écrit sans un « oui » explicite de l'utilisateur
         resume = f"Envoyer « {outils.TYPES_DEMANDE[entree['type']]['objet']} » au {entree['destinataire']} ?"
-        if not confirmer(resume, entree):
+        decision = confirmer(resume, {**outils.sans_courrier(entree), "courrier": entree["_courrier"]})
+        if decision is None:  # interface : la décision sera prise par l'utilisateur avec un bouton
+            return {"statut": "en attente de confirmation", "message": "L'utilisateur doit confirmer l'envoi dans l'interface."}
+        if not decision:
             return {"statut": "annulée", "raison": "l'utilisateur n'a pas confirmé l'envoi"}
-        return outils.ecrire_envoi(entree, args["courrier"])
+        return outils.ecrire_envoi(entree)
     raise outils.ErreurOutil(f"outil inconnu : {nom}")
 
 
-def repondre(question: str, profil: dict | None = None, confirmer=None) -> dict:
-    """Fait tourner la boucle de l'agent. confirmer(resume, action) -> bool décide des actions irréversibles."""
+def repondre(question: str, profil: dict | None = None, confirmer=None, rechercher=recherche_dense,
+             niveau: int = 2) -> dict:
+    """Fait tourner la boucle de l'agent.
+
+    confirmer(resume, action) décide des actions irréversibles : True (oui), False (non) ou None (en attente :
+    l'interface affichera un bouton de confirmation)."""
     confirmer = confirmer or (lambda resume, action: False)  # par défaut, aucune action n'est confirmée
     connecte = profil["id"] if profil else None
     messages = [{"role": "system", "content": PROMPT_SYSTEME.format(contexte=_contexte(profil))},
@@ -104,7 +119,7 @@ def repondre(question: str, profil: dict | None = None, confirmer=None) -> dict:
             args = {}
             try:
                 args = json.loads(a.function.arguments or "{}")
-                resultat = executer_outil(a.function.name, args, connecte, confirmer, recherches)
+                resultat = executer_outil(a.function.name, args, connecte, confirmer, recherches, rechercher)
                 erreur = None
             except outils.ErreurOutil as e:
                 resultat, erreur = {"erreur": str(e)}, str(e)
@@ -125,7 +140,7 @@ def repondre(question: str, profil: dict | None = None, confirmer=None) -> dict:
     fournies = {b["fiche"] for trouves in recherches for b in trouves[:5]}
     blocs = [b["id"] for trouves in recherches for b in trouves[:5]]
     return {
-        "niveau": 2, "reponse": reponse,
+        "niveau": niveau, "reponse": reponse,
         "sources": [f for f in extraire_citations(reponse) if f in fournies],
         "sources_recuperees": fiches_distinctes(premiers, 5),
         "blocs_utilises": list(dict.fromkeys(blocs)),

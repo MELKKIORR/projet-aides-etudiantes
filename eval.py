@@ -138,6 +138,7 @@ def executer_tache(module, cas: dict, profil: dict) -> tuple[dict, bool, list]:
     from src.tools import outils
     with tempfile.TemporaryDirectory() as dossier:
         outils.OUTBOX = Path(dossier) / "outbox.json"
+        outils.BROUILLONS.clear()
         outils.OUTBOX.write_text(json.dumps(cas["etat_initial"]["outbox"], ensure_ascii=False), encoding="utf-8")
         confirmations = []
 

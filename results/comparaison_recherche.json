@@ -1,0 +1,107 @@
+{
+  "questions du jeu de test / dense": {
+    "recall@5": 1.0,
+    "mrr": 1.0,
+    "passage@5": 0.9375,
+    "latence_ms": 71.77014999833773,
+    "n": 20
+  },
+  "questions du jeu de test / bm25": {
+    "recall@5": 1.0,
+    "mrr": 0.975,
+    "passage@5": 0.9375,
+    "latence_ms": 1.5693850022216793,
+    "n": 20
+  },
+  "questions du jeu de test / hybride": {
+    "recall@5": 1.0,
+    "mrr": 1.0,
+    "passage@5": 0.9375,
+    "latence_ms": 77.65939500022796,
+    "n": 20
+  },
+  "questions du jeu de test / hybride + rerank 10": {
+    "recall@5": 1.0,
+    "mrr": 1.0,
+    "passage@5": 1,
+    "latence_ms": 2213.1941899991944,
+    "n": 20
+  },
+  "questions du jeu de test / hybride + rerank 20": {
+    "recall@5": 1.0,
+    "mrr": 1.0,
+    "passage@5": 1,
+    "latence_ms": 3944.8171649994038,
+    "n": 20
+  },
+  "requêtes écrites par l'agent / dense": {
+    "recall@5": 0.9736842105263158,
+    "mrr": 0.9473684210526315,
+    "passage@5": 0.9333333333333333,
+    "latence_ms": 37.70802631410525,
+    "n": 19
+  },
+  "requêtes écrites par l'agent / bm25": {
+    "recall@5": 1.0,
+    "mrr": 0.9122807017543859,
+    "passage@5": 0.9333333333333333,
+    "latence_ms": 0.6134684234367389,
+    "n": 19
+  },
+  "requêtes écrites par l'agent / hybride": {
+    "recall@5": 1.0,
+    "mrr": 0.9473684210526315,
+    "passage@5": 0.9333333333333333,
+    "latence_ms": 27.100710527616013,
+    "n": 19
+  },
+  "requêtes écrites par l'agent / hybride + rerank 10": {
+    "recall@5": 1.0,
+    "mrr": 1.0,
+    "passage@5": 0.9333333333333333,
+    "latence_ms": 1915.2438473684015,
+    "n": 19
+  },
+  "requêtes écrites par l'agent / hybride + rerank 20": {
+    "recall@5": 0.9736842105263158,
+    "mrr": 1.0,
+    "passage@5": 0.9333333333333333,
+    "latence_ms": 3912.553078947607,
+    "n": 19
+  },
+  "reformulations courantes / dense": {
+    "recall@5": 1.0,
+    "mrr": 0.8333333333333334,
+    "passage@5": 0.75,
+    "latence_ms": 73.94226999895182,
+    "n": 20
+  },
+  "reformulations courantes / bm25": {
+    "recall@5": 0.925,
+    "mrr": 0.66,
+    "passage@5": 0.625,
+    "latence_ms": 1.9720550000783985,
+    "n": 20
+  },
+  "reformulations courantes / hybride": {
+    "recall@5": 0.975,
+    "mrr": 0.9125,
+    "passage@5": 0.75,
+    "latence_ms": 69.28445000230568,
+    "n": 20
+  },
+  "reformulations courantes / hybride + rerank 10": {
+    "recall@5": 0.975,
+    "mrr": 0.8625,
+    "passage@5": 0.875,
+    "latence_ms": 2039.415994999581,
+    "n": 20
+  },
+  "reformulations courantes / hybride + rerank 20": {
+    "recall@5": 0.975,
+    "mrr": 0.8416666666666667,
+    "passage@5": 0.9375,
+    "latence_ms": 4008.286160002899,
+    "n": 20
+  }
+}

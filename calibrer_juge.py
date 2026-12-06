@@ -8,7 +8,7 @@ import json
 import time
 from pathlib import Path
 
-from src.juge import juger_exactitude
+from src.juge import MODELE_JUGE, juger_exactitude
 
 RACINE = Path(__file__).resolve().parent
 
@@ -34,12 +34,13 @@ def main():
         print(f"{c['id']:8} humain={h!s:5} juge={j['correct']!s:5} {'ok' if accord else 'DÉSACCORD'}  {j['justification']}")
         time.sleep(2)
     n = len(cas)
-    res = {"n": n, "accord": (vp + vn) / n, "kappa": round(kappa(vp, fp, fn, vn), 3),
+    res = {"modele_juge": MODELE_JUGE, "n": n, "accord": (vp + vn) / n, "kappa": round(kappa(vp, fp, fn, vn), 3),
            "matrice": {"juge_correct_humain_correct": vp, "juge_correct_humain_faux": fp,
                        "juge_faux_humain_correct": fn, "juge_faux_humain_faux": vn}, "details": details}
     (RACINE / "results").mkdir(exist_ok=True)
     (RACINE / "results" / "calibration_juge.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"\nAccord juge / humain : {res['accord']:.0%} sur {n} cas, kappa de Cohen = {res['kappa']}")
+    print(f"\nModèle du juge : {MODELE_JUGE}")
+    print(f"Accord juge / humain : {res['accord']:.0%} sur {n} cas, kappa de Cohen = {res['kappa']}")
     print("Matrice :", res["matrice"])
 
 

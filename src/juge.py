@@ -4,9 +4,13 @@ Le juge est calibré sur 20 cas annotés à la main (tests/annotations_juge.json
 avant d'être utilisé dans eval.py.
 """
 import json
+import os
 import re
 
-from src.llm import appeler_llm
+from src.llm import MODELE, appeler_llm
+
+# Le juge peut utiliser un autre modèle que l'assistant (quota séparé). À recalibrer si on le change.
+MODELE_JUGE = os.getenv("LLM_MODEL_JUGE", MODELE)
 
 PROMPT_EXACTITUDE = """Tu évalues la réponse d'un assistant sur les aides étudiantes.
 On te donne la question, la réponse de référence (juste) et la réponse à évaluer.
@@ -40,7 +44,7 @@ def _lire_json(texte: str) -> dict:
 def juger_exactitude(question: str, reference: str, reponse: str) -> dict:
     contenu = f"Question : {question}\n\nRéponse de référence : {reference}\n\nRéponse à évaluer : {reponse}"
     r = appeler_llm([{"role": "system", "content": PROMPT_EXACTITUDE}, {"role": "user", "content": contenu}],
-                    max_tokens=800)
+                    max_tokens=800, modele=MODELE_JUGE)
     d = _lire_json(r["texte"])
     return {"correct": bool(d.get("correct", False)), "justification": d.get("justification", ""),
             "tokens": r["tokens_entree"] + r["tokens_sortie"]}
@@ -49,7 +53,7 @@ def juger_exactitude(question: str, reference: str, reponse: str) -> dict:
 def juger_fidelite(extraits: str, reponse: str) -> dict:
     contenu = f"Extraits :\n{extraits}\n\nRéponse à vérifier : {reponse}"
     r = appeler_llm([{"role": "system", "content": PROMPT_FIDELITE}, {"role": "user", "content": contenu}],
-                    max_tokens=800)
+                    max_tokens=800, modele=MODELE_JUGE)
     d = _lire_json(r["texte"])
     return {"fidele": bool(d.get("fidele", False)), "justification": d.get("justification", ""),
             "tokens": r["tokens_entree"] + r["tokens_sortie"]}

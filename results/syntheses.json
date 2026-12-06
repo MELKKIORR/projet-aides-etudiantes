@@ -15,7 +15,7 @@
     "niveau": 1,
     "exactitude": 0.95,
     "exactitude_juge": 0.95,
-    "fidelite": 0.96,
+    "fidelite": 0.92,
     "abstention": 1,
     "fausse_abstention": 0.05,
     "ambigus_ok": 0.8,
@@ -25,5 +25,22 @@
     "recall@5": 1.0,
     "mrr": 1.0,
     "source_citee": 0.95
+  },
+  {
+    "niveau": 2,
+    "exactitude": 0.9,
+    "exactitude_juge": 0.9,
+    "fidelite": 0.9583333333333334,
+    "abstention": 1,
+    "fausse_abstention": 0.05,
+    "ambigus_ok": 1,
+    "tokens_par_requete": 2610.6,
+    "latence_moyenne_s": 2.918475,
+    "erreurs": 0,
+    "succes_taches": 0.5,
+    "pass3": 0.5,
+    "recall@5": 0.925,
+    "mrr": 0.9,
+    "source_citee": 0.9
   }
 ]

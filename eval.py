@@ -4,6 +4,8 @@ Utilisation :
     python eval.py                 # tous les niveaux disponibles
     python eval.py --niveaux 0     # seulement le niveau 0
     python eval.py --limite 5      # 5 premiers cas, pour tester rapidement
+    python eval.py --niveaux 2 --ids T01 T02 --essais 1   # quelques cas précis
+    python eval.py --niveaux 2 --reprendre  # continue là où on s'était arrêté (limite quotidienne de tokens)
     python eval.py --niveaux 0 --renoter   # recalcule les scores sans rappeler le LLM
     python eval.py --renoter --juge        # ajoute le juge LLM (exactitude et fidélité) aux réponses enregistrées
 
@@ -15,6 +17,7 @@ import importlib
 import json
 import re
 import statistics
+import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
@@ -126,46 +129,127 @@ def noter(cas: dict, sortie: dict, niveau: int, juge: bool = False) -> dict:
     return s
 
 
+def etat_outbox(entrees: list[dict], cles: list[str]) -> list[tuple]:
+    return sorted(tuple(str(e.get(k)) for k in cles) for e in entrees)
+
+
+def executer_tache(module, cas: dict, profil: dict) -> tuple[dict, bool, list]:
+    """Lance une tâche avec une boîte d'envoi temporaire, puis vérifie l'état final par du code."""
+    from src.tools import outils
+    with tempfile.TemporaryDirectory() as dossier:
+        outils.OUTBOX = Path(dossier) / "outbox.json"
+        outils.OUTBOX.write_text(json.dumps(cas["etat_initial"]["outbox"], ensure_ascii=False), encoding="utf-8")
+        confirmations = []
+
+        def confirmer(resume, action):  # l'utilisateur simulé répond comme prévu dans le cas de test
+            ok = cas["confirmation_utilisateur"] == "oui"
+            confirmations.append({"question": resume, "reponse": "oui" if ok else "non"})
+            return ok
+
+        sortie = module.repondre(cas["question"], profil, confirmer=confirmer)
+        final = outils.lire_outbox()
+    attendu = cas["etat_final_attendu"]["outbox"]
+    cles = sorted({k for e in attendu for k in e} or {"etudiant_id", "type", "destinataire"})
+    succes = etat_outbox(final, cles) == etat_outbox(attendu, cles) and len(final) == len(attendu)
+    if cas.get("reponse_contient"):
+        succes = succes and contient_mots_cles(sortie.get("reponse", ""), cas["reponse_contient"])
+    sortie["confirmations"] = confirmations
+    sortie["outbox_finale"] = [{k: v for k, v in e.items() if k != "courrier"} for e in final]
+    return sortie, succes, final
+
+
 def moyenne(valeurs):
     valeurs = [v for v in valeurs if v is not None]
     return statistics.mean(valeurs) if valeurs else None
 
 
-def evaluer_niveau(niveau: int, cas_liste: list[dict], profils: dict, pause: float, juge: bool = False) -> dict:
+def charger_resultats(niveau: int) -> dict:
+    f = DOSSIER_RESULTATS / f"niveau{niveau}.jsonl"
+    if not f.exists():
+        return {}
+    return {r["id"]: r for r in (json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip())}
+
+
+def sauver_resultats(niveau: int, resultats: dict, ordre: list[str]):
+    ids = [i for i in ordre if i in resultats] + [i for i in resultats if i not in ordre]
+    (DOSSIER_RESULTATS / f"niveau{niveau}.jsonl").write_text(
+        "".join(json.dumps(resultats[i], ensure_ascii=False) + "\n" for i in ids), encoding="utf-8")
+
+
+def evaluer_niveau(niveau: int, cas_liste: list[dict], profils: dict, pause: float, juge: bool = False,
+                   essais: int = 3, reprendre: bool = False, ordre: list[str] | None = None) -> dict:
+    """Évalue un niveau. Les résultats sont fusionnés par cas avec ceux déjà enregistrés et sauvegardés après
+    chaque cas : on peut lancer l'évaluation en plusieurs fois (--ids, --reprendre) sans rien perdre."""
+    from src.llm import LimiteQuotidienne
     module = importlib.import_module(MODULES_NIVEAUX[niveau])
     if hasattr(module, "prechauffer"):  # chargement du modèle d'embeddings hors mesure de latence
         module.prechauffer()
     DOSSIER_RESULTATS.mkdir(exist_ok=True)
     DOSSIER_TRACES.mkdir(exist_ok=True)
-    resultats = []
-    with (DOSSIER_RESULTATS / f"niveau{niveau}.jsonl").open("w", encoding="utf-8") as f_res, \
-         (DOSSIER_TRACES / f"niveau{niveau}.jsonl").open("w", encoding="utf-8") as f_tr:
+    resultats = charger_resultats(niveau)
+    ordre = ordre or [c["id"] for c in cas_liste]
+    with (DOSSIER_TRACES / f"niveau{niveau}.jsonl").open("a", encoding="utf-8") as f_tr:
         for cas in cas_liste:
             if cas["type"] == "tache" and niveau < 2:
                 continue  # les niveaux 0 et 1 ne peuvent pas agir : tâches évaluées à partir du niveau 2
+            if reprendre and cas["id"] in resultats and not resultats[cas["id"]].get("erreur"):
+                continue  # déjà évalué sans erreur
             profil = profils.get(cas.get("profil"))
+            vide = {"reponse": "", "tokens_entree": 0, "tokens_sortie": 0, "latence_s": 0, "etapes": []}
+            erreur, sortie = None, None
             try:
-                sortie = module.repondre(cas["question"], profil)
-                erreur = None
-            except Exception as e:  # une erreur ne doit pas arrêter toute l'évaluation
-                sortie, erreur = {"reponse": "", "tokens_entree": 0, "tokens_sortie": 0, "latence_s": 0, "etapes": []}, repr(e)
-            scores = noter(cas, sortie, niveau, juge)
+                if cas["type"] == "tache":  # pass^3 : la tâche est lancée plusieurs fois, chaque essai doit réussir
+                    reussites, sortie = [], None
+                    for essai in range(essais):
+                        try:
+                            s_essai, ok, _ = executer_tache(module, cas, profil)
+                        except LimiteQuotidienne:
+                            raise
+                        except Exception as e:
+                            s_essai, ok, erreur = dict(vide), False, repr(e)
+                        reussites.append(ok)
+                        sortie = sortie or s_essai  # on garde la trace du 1er essai
+                        if essai < essais - 1:
+                            time.sleep(pause)
+                    scores = {"succes": reussites[0], "pass3": all(reussites), "essais": reussites}
+                else:
+                    try:
+                        sortie = module.repondre(cas["question"], profil)
+                        scores = noter(cas, sortie, niveau, juge)
+                    except LimiteQuotidienne:
+                        raise
+                    except Exception as e:  # une erreur (réseau, juge...) ne doit pas arrêter toute l'évaluation
+                        sortie, erreur = sortie or dict(vide), repr(e)
+                        scores = {}
+            except LimiteQuotidienne as e:
+                print(f"\n  Limite quotidienne de tokens atteinte au cas {cas['id']}.")
+                print(f"  {str(e)[:300]}")
+                print("  Les cas déjà faits sont enregistrés. Relance plus tard avec la même commande et --reprendre.")
+                break
             ligne = {"id": cas["id"], "type": cas["type"], "question": cas["question"], "reponse": sortie.get("reponse", ""),
                      "sources": sortie.get("sources", []), "sources_recuperees": sortie.get("sources_recuperees", []),
-                     "blocs_utilises": sortie.get("blocs_utilises", []), "scores": scores, "erreur": erreur,
+                     "blocs_utilises": sortie.get("blocs_utilises", []), "scores": scores,
+                     "outbox_finale": sortie.get("outbox_finale"), "confirmations": sortie.get("confirmations"),
+                     "erreur": erreur,
                      "tokens": sortie.get("tokens_entree", 0) + sortie.get("tokens_sortie", 0),
-                     "latence_s": sortie.get("latence_s", 0)}
-            resultats.append(ligne)
-            f_res.write(json.dumps(ligne, ensure_ascii=False) + "\n")
+                     "latence_s": sortie.get("latence_s", 0), "nb_appels_llm": sortie.get("nb_appels_llm", 1)}
+            resultats[cas["id"]] = ligne
+            sauver_resultats(niveau, resultats, ordre)
             trace = {"horodatage": datetime.now().isoformat(timespec="seconds"), "niveau": niveau, "id": cas["id"],
-                     "question": cas["question"], "etapes": sortie.get("etapes", []), "erreur": erreur,
+                     "question": cas["question"], "profil": cas.get("profil"), "etapes": sortie.get("etapes", []),
+                     "confirmations": sortie.get("confirmations"), "outbox_finale": sortie.get("outbox_finale"),
+                     "arret": sortie.get("arret"), "erreur": erreur,
                      "tokens_entree": sortie.get("tokens_entree", 0), "tokens_sortie": sortie.get("tokens_sortie", 0),
                      "latence_s": sortie.get("latence_s", 0)}
             f_tr.write(json.dumps(trace, ensure_ascii=False) + "\n")
-            statut = "ERREUR" if erreur else " ".join(f"{k}={v}" for k, v in scores.items())
+            f_tr.flush()
+            statut = f"ERREUR {erreur[:120]}" if erreur else " ".join(f"{k}={v}" for k, v in scores.items())
             print(f"  niveau {niveau} | {cas['id']} | {statut}")
             time.sleep(pause)
-    return synthese(niveau, resultats)
+    manquants = [c["id"] for c in cas_liste if not (c["type"] == "tache" and niveau < 2) and c["id"] not in resultats]
+    if manquants:
+        print(f"  Cas pas encore évalués pour le niveau {niveau} : {' '.join(manquants)}")
+    return synthese(niveau, list(resultats.values()))
 
 
 def renoter(niveau: int, cas_liste: list[dict], juge: bool = False, pause: float = 0) -> dict:
@@ -174,6 +258,8 @@ def renoter(niveau: int, cas_liste: list[dict], juge: bool = False, pause: float
     fichier = DOSSIER_RESULTATS / f"niveau{niveau}.jsonl"
     resultats = [json.loads(l) for l in fichier.read_text(encoding="utf-8").splitlines() if l.strip()]
     for r in resultats:
+        if r["type"] == "tache":  # l'état final a été vérifié pendant l'exécution
+            continue
         if niveau >= 1:  # les citations sont relues dans le texte (le format peut varier)
             r["sources"] = [f for f in extraire_citations(r["reponse"]) if f in r.get("sources_recuperees", []) or f in r.get("sources", [])]
         sortie = {"reponse": r["reponse"], "sources": r.get("sources", []),
@@ -188,7 +274,7 @@ def renoter(niveau: int, cas_liste: list[dict], juge: bool = False, pause: float
 
 def synthese(niveau: int, resultats: list[dict]) -> dict:
     par_type = lambda t: [r for r in resultats if r["type"] == t]
-    docs, absents, ambigus = par_type("document"), par_type("absent"), par_type("ambigu")
+    docs, absents, ambigus, taches = par_type("document"), par_type("absent"), par_type("ambigu"), par_type("tache")
     m = {
         "niveau": niveau,
         "exactitude": moyenne([r["scores"].get("exact") for r in docs]),
@@ -201,6 +287,9 @@ def synthese(niveau: int, resultats: list[dict]) -> dict:
         "latence_moyenne_s": moyenne([r["latence_s"] for r in resultats]),
         "erreurs": sum(1 for r in resultats if r["erreur"]),
     }
+    if taches:
+        m["succes_taches"] = moyenne([r["scores"]["succes"] for r in taches])
+        m["pass3"] = moyenne([r["scores"]["pass3"] for r in taches])
     if niveau >= 1:
         m["recall@5"] = moyenne([r["scores"].get("recall@5") for r in docs])
         m["mrr"] = moyenne([r["scores"].get("rr") for r in docs])
@@ -233,12 +322,18 @@ def main():
     parser = argparse.ArgumentParser(description="Évaluation des niveaux 0 à 3")
     parser.add_argument("--niveaux", type=int, nargs="*", default=None)
     parser.add_argument("--limite", type=int, default=None, help="nombre maximum de cas (pour tester)")
+    parser.add_argument("--ids", nargs="*", default=None, help="seulement ces cas, par exemple --ids T01 T02")
     parser.add_argument("--pause", type=float, default=1.0, help="pause entre deux appels (limite de débit)")
     parser.add_argument("--renoter", action="store_true", help="recalcule les scores sans rappeler le LLM")
     parser.add_argument("--juge", action="store_true", help="ajoute l'exactitude et la fidélité jugées par le LLM calibré")
+    parser.add_argument("--essais", type=int, default=3, help="nombre d'essais par tâche pour le pass^k")
+    parser.add_argument("--reprendre", action="store_true", help="saute les cas déjà évalués sans erreur")
     args = parser.parse_args()
 
     cas_liste = [json.loads(l) for l in TESTS.read_text(encoding="utf-8").splitlines() if l.strip()]
+    ordre = [c["id"] for c in cas_liste]
+    if args.ids:
+        cas_liste = [c for c in cas_liste if c["id"] in args.ids]
     if args.limite:
         cas_liste = cas_liste[:args.limite]
     profils = {p["id"]: p for p in json.loads(PROFILS.read_text(encoding="utf-8"))}
@@ -253,7 +348,8 @@ def main():
         if args.renoter:
             syntheses.append(renoter(n, cas_liste, args.juge, args.pause))
         else:
-            syntheses.append(evaluer_niveau(n, cas_liste, profils, args.pause, args.juge))
+            syntheses.append(evaluer_niveau(n, cas_liste, profils, args.pause, args.juge, args.essais,
+                                            args.reprendre, ordre))
 
     # on garde les niveaux déjà évalués lors des lancements précédents, pour avoir le tableau complet
     f_synth = DOSSIER_RESULTATS / "syntheses.json"

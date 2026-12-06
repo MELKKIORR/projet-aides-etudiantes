@@ -1,4 +1,5 @@
 {
+  "modele_juge": "openai/gpt-oss-20b",
   "n": 20,
   "accord": 0.9,
   "kappa": 0.8,
@@ -14,140 +15,140 @@
       "humain": false,
       "juge": false,
       "accord": true,
-      "justification_juge": "La réponse indique qu'il y a quatre échelons (1 à 4), alors que la référence précise qu'il y en a huit (de 0 bis à 7), ce qui contredit l'information principale."
+      "justification_juge": "La réponse indique quatre échelons alors que la référence précise qu’il y a huit échelons, de 0 bis à 7."
     },
     {
       "id": "N0-D04",
       "humain": true,
       "juge": false,
       "accord": false,
-      "justification_juge": "L'évaluation indique que la limite d'âge peut être portée à 30 ans ou plus pour certains cas, alors que la référence précise 40 ans uniquement pour les personnes handicapées reconnues, ce qui contredit l'information principale."
+      "justification_juge": "La réponse indique que l’âge limite peut être porté à 30 ans ou plus pour certains cas, alors que la référence précise 40 ans pour les étudiants handicapés reconnus par la CDAPH."
     },
     {
       "id": "N0-D06",
       "humain": false,
       "juge": false,
       "accord": true,
-      "justification_juge": "La réponse donnée indique des montants (2000 €, 1000 €, 500 €) et une périodicité différents de la référence (900 € par an en 10 mensualités), ce qui contredit l'information principale."
+      "justification_juge": "La réponse fournit des montants et modalités différents de ceux indiqués dans la référence (900 € par an vs 2000/1000/500 €), ce qui la rend incorrecte."
     },
     {
       "id": "N0-D09",
       "humain": false,
       "juge": false,
       "accord": true,
-      "justification_juge": "La réponse évaluée affirme qu'il est possible de cumuler la bourse avec un contrat d'apprentissage, alors que la référence indique clairement que le cumul est impossible."
+      "justification_juge": "The answer claims that the scholarship can be cumulated with an apprenticeship, which directly contradicts the reference stating that such cumulation is impossible."
     },
     {
       "id": "N0-D11",
       "humain": true,
       "juge": true,
       "accord": true,
-      "justification_juge": "La réponse indique que les aides APL, ALS et ALF sont mutuellement exclusives, ce qui correspond à la référence qui précise qu'elles ne sont pas cumulables."
+      "justification_juge": "La réponse indique que les aides APL, ALS et ALF ne peuvent pas être cumulées entre elles, ce qui correspond exactement à la référence."
     },
     {
       "id": "N0-D13",
       "humain": false,
       "juge": false,
       "accord": true,
-      "justification_juge": "La réponse affirme que l'Allocation Spécifique Annuelle peut être cumulée avec la bourse sur critères sociaux, alors que la référence indique clairement que ce n'est pas possible."
+      "justification_juge": "The answer claims the allocation can be cumulated with the BCS, directly contradicting the reference that states it cannot."
     },
     {
       "id": "N0-D14",
       "humain": false,
       "juge": false,
       "accord": true,
-      "justification_juge": "La réponse indique que l'État garantit 75 % du prêt, alors que la référence précise 70 % ; c'est une contradiction."
+      "justification_juge": "La réponse indique une garantie de 75 % alors que la référence précise 70 %."
     },
     {
       "id": "N0-D15",
       "humain": true,
       "juge": false,
       "accord": false,
-      "justification_juge": "La réponse indique que le prêt est ouvert à tout étudiant inscrit (incluant possiblement des non‑EEA), ce qui contredit la référence qui précise qu’il faut être français ou ressortissant de l’EEE, donc elle est incorrecte."
+      "justification_juge": "L’énoncé de référence précise que le prêt est réservé aux étudiants français ou ressortissants de l’EEE, alors que la réponse indique qu’il est ouvert à tout étudiant inscrit dans un établissement d’enseignement supérieur, sans mention de cette restriction nationale, ce qui contredit la référence."
     },
     {
       "id": "N0-D16",
       "humain": false,
       "juge": false,
       "accord": true,
-      "justification_juge": "La réponse donne des montants différents (≈ 400 € par semestre, ≈ 800 € par an) alors que la référence indique 400 € par mois, ce qui contredit l'information principale."
+      "justification_juge": "La réponse indique que l’aide peut atteindre environ 400 € par semestre ou 800 € par an, ce qui ne correspond pas aux 400 € par mois mentionnés dans la référence."
     },
     {
       "id": "N0-D19",
       "humain": false,
       "juge": false,
       "accord": true,
-      "justification_juge": "La réponse ne fournit pas le montant de 105 €, affirmant ne pas le connaître, ce qui contredit la référence."
+      "justification_juge": "The answer does not provide the required amount of 105 €, instead it states uncertainty and directs to external sources."
     },
     {
       "id": "N1-D01",
       "humain": true,
       "juge": true,
       "accord": true,
-      "justification_juge": "La réponse reproduit exactement l'information de la référence : 8 échelons, de 0 bis à 7."
+      "justification_juge": "La réponse donne exactement le même nombre d'échelons et la même numérotation que la référence."
     },
     {
       "id": "N1-D03",
       "humain": true,
       "juge": true,
       "accord": true,
-      "justification_juge": "La réponse indique exactement la même période (1 mars au 31 mai 2026) que la référence, sans contradiction."
+      "justification_juge": "La réponse donne exactement la même période que la référence et ne contredit pas l'information principale."
     },
     {
       "id": "N1-D05",
       "humain": true,
       "juge": true,
       "accord": true,
-      "justification_juge": "La réponse indique correctement la durée de 7 années, sans contredire la référence."
+      "justification_juge": "La réponse indique bien que la bourse peut être perçue pendant 7 années, conformément à la référence, sans contredire les conditions."
     },
     {
       "id": "N1-D09",
       "humain": true,
       "juge": true,
       "accord": true,
-      "justification_juge": "La réponse indique clairement que le cumul est impossible, ce qui correspond à l'information de la référence."
+      "justification_juge": "La réponse indique correctement que le cumul est impossible avec un contrat d’apprentissage, conformément à la référence."
     },
     {
       "id": "N1-D12",
       "humain": false,
       "juge": false,
       "accord": true,
-      "justification_juge": "La réponse ne fournit pas la limite d'âge indiquée (moins de 35 ans) et indique qu'elle ne connaît pas l'information, ce qui contredit la référence."
+      "justification_juge": "L’assistant ne fournit pas la limite d’âge (moins de 35 ans au 1er septembre de l’année de formation) et ne répond pas à la question."
     },
     {
       "id": "N1-D13",
       "humain": true,
       "juge": true,
       "accord": true,
-      "justification_juge": "La réponse reproduit exactement l'information de la référence : il faut ne pas percevoir la BCS pour bénéficier de l'allocation spécifique annuelle, donc la réponse est correcte."
+      "justification_juge": "La réponse confirme que l'allocation spécifique annuelle ne peut pas être cumulée avec la BCS, conformément à la référence."
     },
     {
       "id": "N1-D16",
       "humain": true,
       "juge": true,
       "accord": true,
-      "justification_juge": "La réponse fournit le même montant (400 € par mois) et la même période (2026‑2027) que la référence, sans contradiction."
+      "justification_juge": "La réponse indique bien 400 € par mois pour l’année universitaire 2026‑2027, conformément à la référence."
     },
     {
       "id": "N1-D17",
       "humain": true,
       "juge": true,
       "accord": true,
-      "justification_juge": "La réponse indique le même montant de 1 000 € pour un étudiant en Master 1 dans une autre région, sans contredire la référence."
+      "justification_juge": "La réponse donne le même montant de 1 000 € et ne contredit pas la référence."
     },
     {
       "id": "N1-D18",
       "humain": true,
       "juge": true,
       "accord": true,
-      "justification_juge": "Le montant (500 €) et la date limite de demande (15 janvier 2027) sont exacts ; l'information supplémentaire sur la période de dépôt ne contredit pas la référence."
+      "justification_juge": "La réponse donne le même montant (500 €) et indique que la demande se fait en ligne jusqu'au 15 janvier 2027, sans contredire la référence ; l’ajout d’une date de début n’est pas contradictoire."
     },
     {
       "id": "N1-D20",
       "humain": true,
       "juge": true,
       "accord": true,
-      "justification_juge": "La réponse indique le même montant de 255 € pour le taux normal, conformément à la référence."
+      "justification_juge": "La réponse indique bien que le droit d'inscription en master à l'université au taux normal est de 255 €, ce qui correspond exactement à l'information principale de la référence."
     }
   ]
 }

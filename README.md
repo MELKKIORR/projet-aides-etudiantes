@@ -9,7 +9,7 @@ Le système est construit par niveaux successifs, et chaque niveau est évalué 
 | Niveau | Contenu |
 |---|---|
 | 0 · LLM seul | Un prompt, sans documents ni outils : la référence à battre. |
-| 1 · RAG | Découpage des fiches, recherche dense + BM25, réponse qui cite ses sources, abstention si rien n'est trouvé. |
+| 1 · RAG | Découpage des fiches, recherche dense (embeddings), réponse qui cite ses sources, abstention si rien n'est trouvé. |
 | 2 · Agent | Boucle d'agent bornée avec des outils décrits par un schéma JSON, confirmation avant toute action qui écrit, règles métier vérifiées par du code. |
 | 3 · Extension | RAG avancé : recherche hybride (fusion RRF dense + BM25) puis reranking par un cross-encoder sur 10 candidats. Même agent que le niveau 2 : seule la recherche change. |
 

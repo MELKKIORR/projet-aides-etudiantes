@@ -9,6 +9,7 @@
     "ambigus_ok": 1,
     "tokens_par_requete": 676.4,
     "latence_moyenne_s": 1.0658666666666667,
+    "latence_mediane_s": 0.9804999999999999,
     "erreurs": 0
   },
   {
@@ -21,6 +22,7 @@
     "ambigus_ok": 0.8,
     "tokens_par_requete": 1469.2333333333333,
     "latence_moyenne_s": 1.1357,
+    "latence_mediane_s": 0.6635,
     "erreurs": 0,
     "recall@5": 1.0,
     "mrr": 1.0,
@@ -36,6 +38,7 @@
     "ambigus_ok": 1,
     "tokens_par_requete": 3146.5,
     "latence_moyenne_s": 3.23065,
+    "latence_mediane_s": 1.2515,
     "erreurs": 0,
     "succes_taches": 1,
     "pass3": 1,
@@ -53,6 +56,7 @@
     "ambigus_ok": 1,
     "tokens_par_requete": 3466.075,
     "latence_moyenne_s": 3.53275,
+    "latence_mediane_s": 3.1334999999999997,
     "erreurs": 0,
     "succes_taches": 1,
     "pass3": 1,

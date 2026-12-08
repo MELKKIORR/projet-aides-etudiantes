@@ -286,6 +286,7 @@ def synthese(niveau: int, resultats: list[dict]) -> dict:
         "ambigus_ok": moyenne([r["scores"].get("comportement_ok") for r in ambigus]),
         "tokens_par_requete": moyenne([r["tokens"] for r in resultats]),
         "latence_moyenne_s": moyenne([r["latence_s"] for r in resultats]),
+        "latence_mediane_s": statistics.median([r["latence_s"] for r in resultats]),
         "erreurs": sum(1 for r in resultats if r["erreur"]),
     }
     if taches:
@@ -306,7 +307,7 @@ def fmt(v, pourcentage=True):
 
 def tableau(syntheses: list[dict]) -> str:
     entetes = ["Niveau", "Recall@5", "MRR", "Exactitude (règles)", "Exactitude (juge)", "Fidélité", "Source citée", "Abstention", "Fausse abstention",
-               "Ambigus OK", "Succès tâches", "pass^3", "Tokens / requête", "Latence (s)"]
+               "Ambigus OK", "Succès tâches", "pass^3", "Tokens / requête", "Latence méd. (s)"]
     noms = {0: "0 · LLM seul", 1: "1 · RAG", 2: "2 · Agent", 3: "3 · Extension"}
     lignes = ["| " + " | ".join(entetes) + " |", "|" + "---|" * len(entetes)]
     for m in syntheses:
@@ -315,7 +316,7 @@ def tableau(syntheses: list[dict]) -> str:
             fmt(m.get("exactitude_juge")), fmt(m.get("fidelite")),
             fmt(m.get("source_citee")), fmt(m["abstention"]), fmt(m["fausse_abstention"]), fmt(m["ambigus_ok"]),
             fmt(m.get("succes_taches")), fmt(m.get("pass3")), fmt(m["tokens_par_requete"], False),
-            fmt(m["latence_moyenne_s"], False)]) + " |")
+            fmt(m["latence_mediane_s"], False)]) + " |")
     return "\n".join(lignes)
 
 

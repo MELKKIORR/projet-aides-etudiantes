@@ -24,6 +24,22 @@ copy .env.example .env
 
 Renseigner ensuite la clé d'API dans `.env` (variable `LLM_API_KEY`). Le modèle de génération est `openai/gpt-oss-120b` via l'API Groq (modifiable avec `LLM_MODEL`). Aucune clé n'est versionnée dans le dépôt.
 
+## Corpus et données
+
+Le corpus est constitué des fiches publiques de service-public.fr (bourse sur critères sociaux, aide spécifique ponctuelle, allocation spécifique annuelle, bourses Talents, aide à la mobilité, etc.), téléchargées et nettoyées par `src/build_corpus.py` dans `data/corpus/corpus.jsonl`. Pour le reconstruire (depuis la racine du dépôt, connexion internet requise) :
+
+```
+python -m src.build_corpus
+```
+
+L'index de recherche est construit au premier lancement puis conservé dans `data/index/`.
+
+Autres données, toutes fictives (aucune donnée personnelle réelle) :
+
+- `data/profils.json` : dossiers d'étudiants fictifs lus par l'agent ;
+- `data/bareme_bourse_2026.json` : barème de la bourse utilisé par les règles métier ;
+- `data/cv/` : pièces de démonstration.
+
 ## Lancer l'application
 
 ```
@@ -78,12 +94,14 @@ Scripts complémentaires :
 
 Voir `results/tableau.md` pour le tableau complet (latence et coûts compris).
 
-| Niveau | Recall@5 | MRR | Exactitude (règles) | Exactitude (juge) | Fidélité | Abstention | Succès tâches | Tokens / requête |
-|---|---|---|---|---|---|---|---|---|
-| 0 · LLM seul | — | — | 15 % | 15 % | — | 40 % | — | 676 |
-| 1 · RAG | 100 % | 1,00 | 95 % | 95 % | 92 % | 100 % | — | 1469 |
-| 2 · Agent | 98 % | 0,94 | 95 % | 85 % | 92 % | 80 % | 100 % | 3146 |
-| 3 · Extension | 100 % | 1,00 | 90 % | 85 % | 84 % | 100 % | 100 % | 3466 |
+| Niveau | Recall@5 | MRR | Exactitude (règles) | Exactitude (juge) | Fidélité | Abstention | Succès tâches | Tokens / requête | Latence médiane (s) |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 · LLM seul | — | — | 15 % | 15 % | — | 40 % | — | 676 | 0,98 |
+| 1 · RAG | 100 % | 1,00 | 95 % | 95 % | 92 % | 100 % | — | 1469 | 0,66 |
+| 2 · Agent | 98 % | 0,94 | 95 % | 85 % | 92 % | 80 % | 100 % | 3146 | 1,25 |
+| 3 · Extension | 100 % | 1,00 | 90 % | 85 % | 84 % | 100 % | 100 % | 3466 | 3,13 |
+
+La latence est une médiane : quelques appels très lents (jusqu'à 71 s pour un cas du niveau 2) faussent la moyenne.
 
 Chaque cas pèse 5 points pour les questions documentaires et 20 points pour l'abstention : les écarts entre niveaux sont à lire avec prudence (une seule exécution par niveau).
 
@@ -109,7 +127,12 @@ src/
   citations.py              extraction des sources citées
   tools/outils.py           outils de l'agent, classés par effet
   tools/regles_bourse.py    règles métier vérifiées par du code
-data/                       corpus et données de démonstration
+data/
+  corpus/                   fiches service-public.fr (corpus.jsonl)
+  index/                    index de recherche
+  profils.json              dossiers d'étudiants fictifs
+  bareme_bourse_2026.json   barème de la bourse
+  cv/                       pièces de démonstration
 tests/tests.jsonl           jeu de test (40 cas)
 results/                    résultats bruts, tableau, comparaisons
 traces/                     traces d'exécution (JSONL)
@@ -117,7 +140,26 @@ traces/                     traces d'exécution (JSONL)
 
 ## Sécurité des actions
 
-Les outils de l'agent sont classés par effet (lecture, calcul, écriture). Toute action qui écrit ou qui envoie quelque chose (par exemple l'envoi d'une demande) attend une confirmation explicite de l'utilisateur avant d'être exécutée, et les règles métier (critères de la bourse, nationalité, points de charge) sont calculées par du code, jamais par le modèle.
+Les outils de l'agent (`src/tools/outils.py`) sont décrits par un schéma JSON et classés par effet :
+
+| Outil | Effet |
+|---|---|
+| `rechercher_fiches` | lecture |
+| `lire_profil` | lecture |
+| `verifier_criteres_bourse` | calcul |
+| `calculer_budget` | calcul |
+| `rediger_courrier` | génération |
+| `envoyer_demande` | écriture, irréversible |
+
+Les règles métier sont vérifiées par du code, et non par le LLM :
+
+- l'agent ne peut lire que le dossier de l'étudiant connecté ;
+- une demande ne part pas sans courrier, ni vers un mauvais destinataire ;
+- une demande de bourse est bloquée si la vérification des critères échoue (critères, nationalité, points de charge dans `src/tools/regles_bourse.py`) ;
+- la même demande n'est jamais envoyée deux fois ;
+- `envoyer_demande` n'écrit rien sans la confirmation explicite de l'utilisateur, gérée par la boucle de l'agent. Pendant l'évaluation, un utilisateur simulé répond comme prévu dans chaque cas de test, et l'envoi s'écrit dans un fichier temporaire.
+
+Les erreurs d'outils sont renvoyées au modèle pour qu'il corrige sa demande, et la boucle de l'agent est bornée.
 
 ## Limites
 

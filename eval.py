@@ -329,8 +329,12 @@ def main():
     parser.add_argument("--renoter", action="store_true", help="recalcule les scores sans rappeler le LLM")
     parser.add_argument("--juge", action="store_true", help="ajoute l'exactitude et la fidélité jugées par le LLM calibré")
     parser.add_argument("--essais", type=int, default=3, help="nombre d'essais par tâche pour le pass^k")
-    parser.add_argument("--reprendre", action="store_true", help="saute les cas déjà évalués sans erreur")
+    parser.add_argument("--reprendre", action="store_true", help="(par défaut) saute les cas déjà évalués sans erreur")
+    parser.add_argument("--relancer", action="store_true", help="relance tous les cas, même déjà évalués (consomme des tokens, clé d'API requise)")
+    parser.add_argument("--sans-juge", action="store_true", help="désactive le juge LLM")
     args = parser.parse_args()
+    args.reprendre = not args.relancer
+    args.juge = not args.sans_juge
 
     cas_liste = [json.loads(l) for l in TESTS.read_text(encoding="utf-8").splitlines() if l.strip()]
     ordre = [c["id"] for c in cas_liste]

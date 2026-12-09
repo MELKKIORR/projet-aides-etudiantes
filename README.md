@@ -52,19 +52,19 @@ L'interface permet de choisir le niveau (0 à 3), affiche la réponse, les sourc
 
 Les résultats bruts sont dans `results/` (un fichier par niveau) et les traces d'exécution dans `traces/` (JSONL : étapes, outils, arguments, tokens, durée).
 
-Pour recalculer le tableau à partir des résultats enregistrés, sans nouvel appel au LLM pour les cas déjà évalués :
+Une seule commande réaffiche le tableau à partir des résultats enregistrés, sans appel au LLM et sans clé d'API (les cas déjà évalués sont sautés) :
 
 ```
-python eval.py --niveaux 0 1 2 3 --juge --reprendre
+python eval.py
 ```
 
-Pour relancer une évaluation complète, supprimer le fichier du niveau concerné dans `results/` puis lancer la même commande. Options utiles :
+La même commande reprend là où elle s'est arrêtée si des cas manquent ou si un niveau n'a pas été évalué (la clé d'API est alors nécessaire). Pour tout recalculer, ajouter `--relancer` : cela consomme des tokens. Options utiles :
 
 | Option | Effet |
 |---|---|
 | `--niveaux 2 3` | évaluer seulement ces niveaux |
-| `--juge` | ajoute l'exactitude et la fidélité jugées par un LLM (modèle `gpt-oss-20b`, calibré sur 20 cas annotés à la main) |
-| `--reprendre` | saute les cas déjà évalués sans erreur (utile après une limite de débit) |
+| `--sans-juge` | désactive le juge LLM (exactitude et fidélité jugées par `gpt-oss-20b`, calibré sur 20 cas annotés à la main, actif par défaut) |
+| `--relancer` | relance tous les cas, même ceux déjà évalués (par défaut, les cas déjà évalués sans erreur sont sautés) |
 | `--ids T01 T02` | seulement ces cas |
 | `--pause 3` | pause entre deux appels, pour respecter la limite de débit |
 | `--essais 3` | nombre d'essais par tâche (pass^3) |
@@ -78,9 +78,6 @@ Scripts complémentaires :
 - `calibrer_juge.py` : mesure l'accord du juge LLM avec des annotations humaines (résultats dans `results/calibration_juge.json`).
 - `analyse_diff.py` : compare les réponses de deux niveaux cas par cas et calcule les médianes de latence.
 - `regenerer_tableau.py` : régénère `results/tableau.md` à partir des résultats enregistrés.
-
-
-Aucune clé d'API n'est nécessaire pour réafficher le tableau à partir des résultats enregistrés ; elle n'est requise que pour relancer des évaluations ou l'application.
 
 ## Jeu de test
 

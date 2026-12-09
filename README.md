@@ -79,6 +79,9 @@ Scripts complémentaires :
 - `analyse_diff.py` : compare les réponses de deux niveaux cas par cas et calcule les médianes de latence.
 - `regenerer_tableau.py` : régénère `results/tableau.md` à partir des résultats enregistrés.
 
+
+Aucune clé d'API n'est nécessaire pour réafficher le tableau à partir des résultats enregistrés ; elle n'est requise que pour relancer des évaluations ou l'application.
+
 ## Jeu de test
 
 `tests/tests.jsonl` contient 40 cas :

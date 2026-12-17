@@ -172,3 +172,8 @@ Les erreurs d'outils sont renvoyées au modèle pour qu'il corrige sa demande, e
 
 Fichier : Vidéo .mp4 (durée : 5 min)
 
+
+## Vidéo de démonstration
+
+Lien : https://youtu.be/I54IpZTghjg (durée : 5 min)
+

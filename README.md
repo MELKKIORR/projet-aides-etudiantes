@@ -168,3 +168,7 @@ Les erreurs d'outils sont renvoyées au modèle pour qu'il corrige sa demande, e
 - Le Recall@5 est calculé au niveau de la fiche, pas du bloc.
 - Les tableaux des fiches sont aplatis en texte, ce qui provoque des erreurs de lecture (par exemple le montant de la bourse à l'échelon 3).
 - Les données des étudiants utilisées par l'agent sont fictives.
+## Vidéo de démonstration
+
+Fichier : Vidéo .mp4 (durée : 5 min)
+
